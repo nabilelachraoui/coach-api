@@ -38,18 +38,23 @@ export class CoachService {
       (inputTokens / 1_000_000) * 0.15 + (outputTokens / 1_000_000) * 0.6;
     const latencyMs = Date.now() - started;
     const escalated = reply.startsWith('ESCALATE:');
-    appendFileSync(
-      'api-cost-log.jsonl',
-      JSON.stringify({
-        date: new Date().toISOString(),
-        userId,
-        inputTokens,
-        outputTokens,
-        latencyMs,
-        escalated,
-        costUsd,
-      }) + '\n',
-    );
+    const logLine = JSON.stringify({
+      date: new Date().toISOString(),
+      userId,
+      inputTokens,
+      outputTokens,
+      latencyMs,
+      escalated,
+      costUsd,
+    });
+    // Serverless hosts have a read-only disk, so the log goes to the
+    // platform logs there. Locally it still appends to the file.
+    console.log(logLine);
+    try {
+      appendFileSync('api-cost-log.jsonl', logLine + '\n');
+    } catch {
+      // read-only filesystem, the console log above is the record
+    }
     return { reply, escalated, inputTokens, outputTokens, latencyMs, costUsd };
   }
 }
